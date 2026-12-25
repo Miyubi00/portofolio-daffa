@@ -1,0 +1,6 @@
+---
+// Satu teks dalam dua bahasa. Yang tampil diatur oleh atribut data-bahasa di <html>.
+interface Props { id: string; en: string; }
+const { id, en } = Astro.props;
+---
+<span data-l="id" set:html={id} /><span data-l="en" lang="en" set:html={en} />

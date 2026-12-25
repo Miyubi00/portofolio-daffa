@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alat penanda label</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #070707; color: #f2f1ed; font: 15px/1.5 system-ui, sans-serif; padding: 24px; }
+  h1 { font: italic 600 26px Georgia, serif; margin: 0 0 6px; }
+  p { margin: 4px 0; color: #f2f1edb8; max-width: 70ch; }
+  code { color: #ffd6b2; }
+  .atas { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 16px 0; }
+  #status { color: #ffd6b2; }
+  #papan { position: relative; width: min(100%, 1100px); line-height: 0; cursor: crosshair; border: 1px dashed #f2f1ed33; }
+  #papan svg.adegan { display: block; width: 100%; height: auto; user-select: none; }
+  #papan svg.ov { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  .baris { display: grid; grid-template-columns: 26px 1fr 1fr 104px 78px 56px 34px; gap: 8px; align-items: center; margin: 6px 0; }
+  .baris input, .baris select { background: #151515; color: inherit; border: 1px solid #f2f1ed33; border-radius: 8px; padding: 6px 8px; font: inherit; min-width: 0; }
+  .judul-baris { color: #f2f1ed80; font-size: 12px; }
+  button { background: transparent; color: inherit; border: 1px solid #f2f1ed66; border-radius: 999px; padding: 6px 14px; font: inherit; cursor: pointer; }
+  button:hover, button.pilih { background: #f2f1ed22; }
+  button.pilih { border-color: #f2f1ed; }
+  textarea { width: 100%; min-height: 160px; background: #101010; color: #e8e6df; border: 1px solid #f2f1ed33; border-radius: 10px; padding: 12px; font: 13px/1.5 ui-monospace, monospace; }
+  #daftar { margin: 22px 0 10px; max-width: 900px; }
+  ol { padding-left: 20px; color: #f2f1edb8; max-width: 70ch; }
+</style>
+</head>
+<body>
+<h1>Alat penanda label</h1>
+<p>Untuk memindahkan atau menambah label pada ilustrasi di <code>src/data/ilustrasi.ts</code>. Hasilnya berupa baris kode yang tinggal ditempel ke <code>src/data/ilu.ts</code>.</p>
+<ol>
+  <li>Pilih adegan di bawah.</li>
+  <li>Klik titik yang mau ditunjuk di gambar, lalu klik tempat garis dimulai (dekat teks). Ulangi untuk label berikutnya.</li>
+  <li>Isi teks Indonesia dan Inggris di tabel. Atur sisi teks atau geseran vertikal kalau perlu.</li>
+  <li>Salin hasil di bawah dan tempel di dalam <code>buat('...', [ ... ])</code> adegan yang sama di <code>ilu.ts</code>.</li>
+</ol>
+<div class="atas" id="pilihan"></div>
+<div class="atas">
+  <button id="batal" type="button">Batalkan klik terakhir</button>
+  <button id="hapus" type="button">Hapus semua</button>
+  <span id="status"></span>
+</div>
+
+<div id="papan"></div>
+
+<div id="daftar">
+  <div class="baris judul-baris"><span>#</span><span>Teks Indonesia</span><span>Teks English</span><span>Sisi teks</span><span>Geser tegak</span><span>Di HP</span><span></span></div>
+  <div id="isi"></div>
+</div>
+
+<p>Hasil (tempel ke ilu.ts):</p>
+<textarea id="hasil" readonly spellcheck="false"></textarea>
+<div class="atas"><button id="salin" type="button">Salin hasil</button><span id="info"></span></div>
+
+<script>
+const ADEGAN = /*ADEGAN*/{};
+const $ = (s) => document.querySelector(s);
+const papan = $('#papan'), isi = $('#isi'), hasil = $('#hasil'), status = $('#status');
+const NS = 'http://www.w3.org/2000/svg';
+let sk = null, ov = null, labels = [], tunggu = null, nama = ''; // tunggu: titik yang ditunjuk, menunggu titik awal garis
+const simpan = {};
+
+// Satuan gambar: lebar 1000, tinggi 600 (sama dengan P(x, y) di ilu.ts)
+const SX = 1000, SY = 600, r0 = (n) => Math.round(n);
+
+function pilih(k) {
+  if (nama) simpan[nama] = labels;
+  nama = k; labels = simpan[k] || []; tunggu = null;
+  papan.innerHTML = ADEGAN[k];
+  sk = papan.querySelector('svg'); sk.setAttribute('class', 'adegan');
+  ov = document.createElementNS(NS, 'svg'); ov.setAttribute('class', 'ov'); papan.append(ov);
+  document.querySelectorAll('#pilihan button').forEach((b) => b.classList.toggle('pilih', b.dataset.k === k));
+  status.textContent = 'Klik titik yang mau ditunjuk.';
+  gambar();
+}
+Object.keys(ADEGAN).forEach((k) => {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = k; b.dataset.k = k;
+  b.onclick = () => pilih(k); $('#pilihan').append(b);
+});
+
+papan.addEventListener('click', (e) => {
+  if (!sk) return;
+  const b = sk.getBoundingClientRect();
+  const p = [r0((e.clientX - b.left) / b.width * SX), r0((e.clientY - b.top) / b.height * SY)];
+  if (!tunggu) { tunggu = p; status.textContent = 'Sekarang klik tempat garis mulai (dekat teks).'; }
+  else {
+    const a = tunggu, s = p;
+    labels.push({ id: '', en: '', a, s, sisi: 'auto', dy: 0, hp: 0 });
+    tunggu = null; status.textContent = 'Label ditambahkan. Klik titik berikutnya, atau isi teksnya di tabel.';
+  }
+  gambar();
+});
+$('#batal').addEventListener('click', () => { if (tunggu) tunggu = null; else labels.pop(); gambar(); });
+$('#hapus').addEventListener('click', () => { labels = []; tunggu = null; gambar(); });
+window.addEventListener('resize', () => ov && ubah());
+
+const sisiDari = (l) => l.sisi === 'auto' ? (l.s[0] >= l.a[0] ? 'r' : 'k') : l.sisi;
+
+// Gambar garis, titik, dan teks contoh di atas ilustrasi
+function gambarSvg() {
+  if (!ov) return;
+  const W = sk.clientWidth, H = sk.clientHeight, fs = Math.max(11, W / 70), kx = W / SX, ky = H / SY;
+  ov.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  ov.innerHTML = '';
+  const tambah = (n, atribut, teks) => { const el = document.createElementNS(NS, n); for (const k in atribut) el.setAttribute(k, atribut[k]); if (teks) el.textContent = teks; ov.append(el); };
+  labels.forEach((l, i) => {
+    tambah('line', { x1: l.s[0] * kx, y1: l.s[1] * ky, x2: l.a[0] * kx, y2: l.a[1] * ky, stroke: '#fff', 'stroke-opacity': .8 });
+    tambah('circle', { cx: l.a[0] * kx, cy: l.a[1] * ky, r: 4, fill: '#ffd6b2' });
+    const k = sisiDari(l) === 'k';
+    tambah('text', { x: l.s[0] * kx + (k ? -9 : 9), y: l.s[1] * ky + l.dy * 1.22 * fs, 'text-anchor': k ? 'end' : 'start', 'dominant-baseline': 'central', fill: '#fff', 'font-size': fs, 'font-style': 'italic', 'font-family': 'Georgia, serif', stroke: '#000', 'stroke-width': 3, 'paint-order': 'stroke' }, l.id || `label ${i + 1}`);
+  });
+  if (tunggu) tambah('circle', { cx: tunggu[0] * kx, cy: tunggu[1] * ky, r: 6, fill: 'none', stroke: '#ffd6b2', 'stroke-width': 2 });
+}
+
+// Kode hasil
+function tulisKode() {
+  const q = (t) => "'" + String(t || '...').replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+  hasil.value = labels.map((l) => `    L(${q(l.id)}, ${q(l.en)}, P(${l.s}), P(${l.a}), '${sisiDari(l)}', ${l.hp}${l.dy ? ', ' + l.dy : ''}),`).join('\n');
+  $('#info').textContent = labels.length ? `${labels.length} label` : '';
+}
+const ubah = () => { gambarSvg(); tulisKode(); }; // dipakai saat mengetik: tabel tidak dibangun ulang
+
+// Tabel isian
+function gambar() {
+  isi.innerHTML = '';
+  labels.forEach((l, i) => {
+    const b = document.createElement('div'); b.className = 'baris';
+    b.innerHTML = `<span>${i + 1}</span><input placeholder="Indonesia"><input placeholder="English">
+      <select><option value="auto">otomatis</option><option value="r">kanan</option><option value="k">kiri</option></select>
+      <input type="number" step="0.1"><input type="checkbox"><button type="button">x</button>`;
+    const [, idEl, enEl, sisiEl, dyEl, hpEl, hapusEl] = b.children;
+    idEl.value = l.id; enEl.value = l.en; sisiEl.value = l.sisi; dyEl.value = l.dy; hpEl.checked = !!l.hp;
+    idEl.oninput = () => { l.id = idEl.value; ubah(); };
+    enEl.oninput = () => { l.en = enEl.value; ubah(); };
+    sisiEl.onchange = () => { l.sisi = sisiEl.value; ubah(); };
+    dyEl.oninput = () => { l.dy = parseFloat(dyEl.value) || 0; ubah(); };
+    hpEl.onchange = () => { l.hp = hpEl.checked ? 1 : 0; ubah(); };
+    hapusEl.onclick = () => { labels.splice(i, 1); gambar(); };
+    isi.append(b);
+  });
+  ubah();
+}
+
+$('#salin').addEventListener('click', async () => { try { await navigator.clipboard.writeText(hasil.value); } catch { hasil.select(); document.execCommand('copy'); } $('#info').textContent = 'Tersalin.'; });
+pilih(Object.keys(ADEGAN)[0]);
+</script>
+</body>
+</html>

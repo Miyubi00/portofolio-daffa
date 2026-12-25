@@ -1,0 +1,223 @@
+---
+import '@fontsource-variable/bodoni-moda';
+import '@fontsource-variable/bodoni-moda/wght-italic.css';
+import '@fontsource-variable/archivo';
+import '../styles/global.css';
+import T from '../components/T.astro';
+import { email, project, kerja, keahlian, sertifikat } from '../data/profil';
+import { ILU } from '../data/ilu';
+
+const kalimat = [
+  'Saya lulusan TKJ. Pernah memasang VSAT sampai Kalimantan, menyambung kabel fiber optik, dan di sela-sela itu membuat website undangan pernikahan sendiri.',
+  'I studied computer networking. I have installed VSAT dishes as far as Kalimantan, spliced fiber, and somewhere in between built my own wedding invitation website.',
+];
+const menu = [
+  ['atas', 'Beranda', 'Home'], ['orbit', 'Pengalaman', 'Experience'], ['project', 'Loverse', 'Loverse'],
+  ['coba', 'Terminal', 'Terminal'], ['bekal', 'Keahlian', 'Skills'], ['kontak', 'Kontak', 'Contact'],
+];
+const nomor = (i: number) => String(i + 1).padStart(2, '0');
+
+// Gambar kecil bergerak untuk tiap fitur Loverse (urutannya mengikuti project.fitur)
+const ilustrasi = [
+  '<g class="kipas"><path d="M38 92V52a22 22 0 0 1 44 0v40z"/><path d="M38 92V52a22 22 0 0 1 44 0v40z"/><path d="M38 92V52a22 22 0 0 1 44 0v40z"/></g><path d="M52 64h16M48 74h24"/>',
+  '<path d="M28 28h22v22H28zM70 28h22v22H70zM28 70h22v22H28z"/><g class="kedip"><path d="M36 36h6v6h-6zM78 36h6v6h-6zM36 78h6v6h-6zM58 30h6v6h-6zM58 46h6v6h-6zM58 60h6v6h-6zM30 58h6v6h-6zM44 58h6v6h-6z"/></g><circle cx="80" cy="80" r="18"/><path class="centang" d="M71 80l7 7 12-13"/>',
+  '<g class="surat"><path d="M42 30h36v46H42z"/><path d="M50 42h20M50 51h20M50 60h12"/></g><path class="amplop" d="M24 54l36 24 36-24v40H24z"/>',
+  '<path d="M22 24h76v72H22zM22 36h76"/><g class="batang"><path d="M34 86V66"/><path d="M47 86V52"/><path d="M60 86V60"/><path d="M73 86V46"/><path d="M86 86V56"/></g>',
+  '<path d="M24 34a10 10 0 0 1 10-10h52a10 10 0 0 1 10 10v36a10 10 0 0 1-10 10H54L36 96V80h-2a10 10 0 0 1-10-10z"/><g class="ketik"><circle cx="44" cy="52" r="4"/><circle cx="60" cy="52" r="4"/><circle cx="76" cy="52" r="4"/></g>',
+];
+---
+<!doctype html>
+<html lang="id" data-bahasa="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#070707" />
+  <title>Daffa Suhandi</title>
+  <meta name="description" content="Daffa Suhandi, teknisi jaringan yang juga bikin website, termasuk loverse.id." />
+  <script is:inline>
+    (function () {
+      // Bahasa: ?lang=en di alamat, atau pilihan terakhir pengunjung
+      var b = new URLSearchParams(location.search).get('lang');
+      try { b = b || localStorage.getItem('bahasa'); } catch (e) {}
+      document.documentElement.dataset.bahasa = b === 'en' ? 'en' : 'id';
+    })();
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.documentElement.classList.add('gerak');
+      // Jaring pengaman: kalau skrip utama gagal dimuat, halaman tetap terbuka
+      setTimeout(function () {
+        var m = document.querySelector('.muat');
+        if (m && !m.dataset.jalan) { m.remove(); document.documentElement.classList.remove('gerak'); }
+      }, 8000);
+    }
+  </script>
+</head>
+<body>
+  <canvas class="gl" aria-hidden="true"></canvas>
+  <svg class="langit" aria-hidden="true"></svg>
+  <canvas class="logo3d" aria-hidden="true"></canvas>
+  <div class="pegang" aria-hidden="true" data-kursor="Putar|Spin"></div>
+  <div class="muat" aria-hidden="true"><p><i><T id="Sebentar ya" en="One moment" /></i></p><span class="angka">0</span><div class="garis"><i></i></div></div>
+  <div class="kursor" aria-hidden="true"><span></span></div>
+  <div class="progres" aria-hidden="true"><i></i></div>
+
+  <nav class="atas">
+    <a href="#atas" data-ke="atas" class="merek">Daffa S.</a>
+    <div>
+      <span class="bahasa" role="group" data-aria="Pilih bahasa|Choose language">
+        <button type="button" data-b="id" aria-pressed="true" aria-label="Bahasa Indonesia">ID</button>
+        <button type="button" data-b="en" aria-pressed="false" aria-label="English">EN</button>
+      </span>
+      <button type="button" class="buka-menu">Menu</button>
+    </div>
+  </nav>
+  <dialog class="menu" aria-label="Menu">
+    <button type="button" class="tutup-menu"><T id="Tutup" en="Close" /></button>
+    <ul>{menu.map(([tuju, id, en]) => <li><a href={`#${tuju}`} data-ke={tuju}><T id={id} en={en} /></a></li>)}</ul>
+    <a class="surel" href={`mailto:${email}`}>{email}</a>
+  </dialog>
+
+  <main>
+    <header class="hero" id="atas">
+      <div class="foto"><img src="/potret.webp" alt="Foto Daffa Suhandi" data-alt="Foto Daffa Suhandi|Photo of Daffa Suhandi" width="888" height="948" /></div>
+      <button type="button" class="sentuh" aria-label="Sentuh wajahnya" data-aria="Sentuh wajahnya|Tap the face" data-kursor="Klik|Click"></button>
+      <h1 aria-label="Daffa Suhandi"><span class="satu" aria-hidden="true">Daffa</span><span class="dua" aria-hidden="true"><i>Suhandi</i></span></h1>
+      <p class="peran"><span class="ganti">AI-assisted web developer</span><br />Sukabumi, Indonesia</p>
+      <p class="petunjuk"><T id="Scroll ke bawah" en="Scroll down" /></p>
+    </header>
+
+    <section class="kata">
+      <p>
+        {['id', 'en'].map((l, i) => (
+          <span data-l={l} lang={l}>{kalimat[i].split(' ').map((k) => <><span class="k">{k}</span>{' '}</>)}</span>
+        ))}
+      </p>
+    </section>
+
+    <section class="orbit" id="orbit">
+      <div class="putar" data-kursor="Putar|Spin"></div>
+      <p class="penanda"><T id="Pengalaman" en="Experience" /> <b>{nomor(0)}</b> / {nomor(kerja.length - 1)}</p>
+      <div class="blok">
+        <h2 class="belah"><T id={kerja[0].judul[0]} en={kerja[0].judul[1]} /></h2>
+        <p class="tempat">{kerja[0].tempat}</p>
+        <p class="isi"><T id={kerja[0].isi[0]} en={kerja[0].isi[1]} /></p>
+        <ul class="baris">{kerja[0].baris.map((b) => <li><T id={b[0]} en={b[1]} /></li>)}</ul>
+      </div>
+    </section>
+
+    <section class="kerja" id="jejak">
+      {kerja.slice(1).map((k, i) => {
+        const g = ILU[k.ilu!], aspek = g.aspek;
+        return (
+          <article class="adegan">
+            <p class="penanda"><T id="Pengalaman" en="Experience" /> <b>{nomor(i + 1)}</b> / {nomor(kerja.length - 1)}</p>
+            <div class="kad" data-aspek={aspek} style={`aspect-ratio: ${aspek}`}>
+              <Fragment set:html={g.svg} />
+              <svg class="gar" aria-hidden="true">
+                {g.label.map((l, n) => <line data-s={l.s.join(',')} data-a={l.a.join(',')} data-hp={l.hp} style={`--n:${n}`} />)}
+              </svg>
+              {g.label.map((l, n) => (
+                <>
+                  <i class="tt" data-hp={l.hp} aria-hidden="true" style={`--ax:${l.a[0]};--ay:${l.a[1]};--n:${n}`}></i>
+                  <span class="lab" data-sisi={l.sisi} data-hp={l.hp} aria-hidden="true" style={`--sx:${l.s[0]};--sy:${l.s[1]};--dy:${l.dy};--n:${n}`}><T id={l.id} en={l.en} /></span>
+                </>
+              ))}
+            </div>
+            <ul class="keterangan">{g.label.map((l) => <li><T id={l.id} en={l.en} /></li>)}</ul>
+            <div class="blok">
+              <h2 class="belah"><T id={k.judul[0]} en={k.judul[1]} /></h2>
+              <p class="tempat">{k.tempat}</p>
+              <p class="isi"><T id={k.isi[0]} en={k.isi[1]} /></p>
+              <ul class="baris">{k.baris.map((b) => <li><T id={b[0]} en={b[1]} /></li>)}</ul>
+            </div>
+          </article>
+        );
+      })}
+    </section>
+
+    <section class="karya" id="jejak-loverse">
+      <div class="rel">
+        <div class="pembuka" id="project">
+          <img class="logo-datar" src="/logo-loverse.svg" alt="" width="672" height="520" />
+          <div class="kenyal"><h2 class="belah">Loverse</h2></div>
+          <p class="lead"><T id={project.deskripsi[0]} en={project.deskripsi[1]} /></p>
+          <p class="lanjutkan"><T id="Scroll terus. Kartunya bisa dibalik." en="Keep scrolling. The cards flip." /></p>
+        </div>
+        {project.fitur.map((f, i) => (
+          <button type="button" class="undangan" aria-pressed="false" data-kursor="Balik|Flip">
+            <span class="balik">
+              <span class="muka">
+                <svg class="ilu" viewBox="0 0 120 120" aria-hidden="true" set:html={ilustrasi[i % ilustrasi.length]}></svg>
+                <b><i><T id={f.judul[0]} en={f.judul[1]} /></i></b>
+              </span>
+              <span class="muka belakang"><span><T id={f.isi[0]} en={f.isi[1]} /></span></span>
+            </span>
+          </button>
+        ))}
+        <div class="penutup">
+          {(project.screenshotDesktop || project.screenshotHP) && <div class="bidik">
+            {project.screenshotDesktop && <img src={project.screenshotDesktop} alt="Loverse (desktop)" />}
+            {project.screenshotHP && <img src={project.screenshotHP} alt="Loverse (mobile)" />}
+          </div>}
+          <p class="besar"><T id={project.cerita[0]} en={project.cerita[1]} /></p>
+          <ul class="stack">{project.stack.map((s) => <li>{s}</li>)}</ul>
+          <a class="tombol" href={project.url} target="_blank" rel="noopener"><T id="Buka loverse.id" en="Visit loverse.id" /></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="coba" id="coba">
+      <h2 class="belah"><T id="Coba <i>terminalnya.</i>" en="Try the <i>terminal.</i>" /></h2>
+      <p class="pengantar"><T id="Ketik perintah. Kalau bingung, mulai dari <code>help</code>." en="Type a command. If you get stuck, start with <code>help</code>." /></p>
+      <div class="terminal">
+        <div class="terminal-atas">
+          <span class="terminal-titik" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="terminal-nama">daffa@loverse — zsh</span>
+          <span class="terminal-nyala"><i aria-hidden="true"></i><T id="siap" en="ready" /></span>
+        </div>
+        <div class="terminal-layar" data-lenis-prevent>
+          <p class="terminal-sambutan"><T id="Halo. Ini terminal kecil punya Daffa. Ketik <code>help</code> untuk daftar perintah." en="Hi. This is Daffa’s little terminal. Type <code>help</code> for the command list." /></p>
+        </div>
+        <form class="terminal-form" autocomplete="off">
+          <label class="sr" for="perintah"><T id="Perintah terminal" en="Terminal command" /></label>
+          <span class="terminal-prompt" aria-hidden="true">daffa@loverse:~$</span>
+          <input id="perintah" name="perintah" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" maxlength="80" data-ph="ketik perintah…|type a command…" aria-describedby="perintah-catatan" />
+        </form>
+        <div class="terminal-saran" role="group" aria-label="Saran perintah" data-aria="Saran perintah|Command suggestions">
+          {['help', 'whoami', 'kerja', 'project', 'kontak'].map((p) => <button type="button" data-perintah={p}>{p}</button>)}
+        </div>
+        <p id="perintah-catatan" class="catatan"><T id="Ketik <code>help</code> untuk daftar lengkap." en="Type <code>help</code> for the full list." /></p>
+        <p class="terminal-live sr" aria-live="polite"></p>
+      </div>
+      <noscript><p class="catatan">Terminal ini butuh JavaScript. Email: <a href={`mailto:${email}`}>{email}</a></p></noscript>
+    </section>
+
+    <section class="bekal" id="bekal">
+      <h2 class="belah"><T id="Yang saya <i>bisa.</i>" en="What I <i>do.</i>" /></h2>
+      <p class="ajakan"><T id="Boleh ditarik dan dilempar." en="Grab them. Throw them around." /></p>
+      <div class="arena">{keahlian.map((k, i) => <span class:list={['chip', { isi: i % 3 === 0 }]} data-kursor="Seret|Drag">{k}</span>)}</div>
+      <button type="button" class="tombol kocok"><T id="Kocok" en="Shake" /></button>
+      <div class="jalan kenyal" aria-hidden="true">
+        <div>{[0, 1, 2].map(() => <><b><T id="Jaringan" en="Networks" /></b><b class="miring">Web</b><b><T id="Desain" en="Design" /></b><b class="miring">AI</b></>)}</div>
+      </div>
+      <h3 class="sub naik"><T id="Sertifikat dan sekolah" en="Certificates and school" /></h3>
+      <ul class="sertif">{sertifikat.map((s) => <li class="naik"><T id={s[0]} en={s[1]} /></li>)}</ul>
+    </section>
+
+    <footer id="kontak">
+      <h2 class="belah"><T id="Ngobrol <i>yuk.</i>" en="Let’s <i>talk.</i>" /></h2>
+      <p class="ajak"><T id="Ada lowongan atau proyek? Kirim saja emailnya." en="Got a role or a project? Send me an email." /></p>
+      <div class="aksi">
+        <a class="tombol penuh" href={`mailto:${email}`}><T id="Kirim email" en="Email me" /></a>
+        <button type="button" class="tombol salin" data-surel={email}><T id="Salin alamat" en="Copy address" /></button>
+      </div>
+      <p class="alamat">{email}</p>
+      <a href="#atas" data-ke="atas" class="kembali"><T id="Kembali ke atas" en="Back to top" /></a>
+    </footer>
+  </main>
+
+  <canvas class="efek" aria-hidden="true"></canvas>
+
+  <script>import '../scripts/main.ts';</script>
+</body>
+</html>
